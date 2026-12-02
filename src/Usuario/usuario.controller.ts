@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { RequestContext } from '@mikro-orm/core';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
+import { enviarMailRecuperacion } from '../shared/mail/mailer.js';
 
 function hashToken(token: string) {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -15,13 +16,14 @@ async function forgotPassword(req: Request, res: Response) {
     const usuario = await em.findOne(Usuario, { email });
 
     if (usuario) {
+      console.log('usuario encontraod:', usuario.email);
       const token = crypto.randomBytes(32).toString('hex');
       usuario.resetPasswordToken = hashToken(token);
       usuario.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
       await em.flush();
 
-      //por consola para probar
-      console.log(`http://localhost:5173/reset-password?token=${token}`);
+      const link = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+      await enviarMailRecuperacion(usuario.email, link);
     }
 
     res.status(200).json({
@@ -29,6 +31,7 @@ async function forgotPassword(req: Request, res: Response) {
         'Si el email existe, te enviamos un link para recuperar la contraseña',
     });
   } catch (error: any) {
+    console.log(error);
     res.status(500).json({ message: 'Error al procesar la solicitud' });
   }
 }
