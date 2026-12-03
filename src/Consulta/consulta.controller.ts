@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { getOrm } from '../shared/db/orm.js';
 import { Consulta } from './consulta.entity.js';
+import { enviarMailRespuestaConsulta } from '../shared/mail/mailer.js';
 
 async function findAll(req: Request, res: Response) {
   try {
@@ -50,9 +51,29 @@ async function update(req: Request, res: Response) {
     const orm = await getOrm();
     const em = orm.em.fork();
     const id = Number.parseInt(req.params.id);
-    const consulta = await em.findOneOrFail(Consulta, id);
+    const consulta = await em.findOneOrFail(Consulta, id, {
+      populate: ['usuario', 'inmueble'],
+    });
+
+    const respuestaAnterior = consulta.respuesta;
     em.assign(consulta, req.body);
     await em.flush();
+
+    // solo se manda si existe respuesta nueva o si cambió
+    const hayRespuestaNueva =
+      !!consulta.respuesta && consulta.respuesta !== respuestaAnterior;
+
+    if (hayRespuestaNueva) {
+      enviarMailRespuestaConsulta(
+        consulta.usuario.email,
+        consulta.usuario.nombre,
+        consulta.respuesta!,
+        consulta.inmueble.id,
+      ).catch((err) =>
+        console.error('Error al enviar mail de respuesta:', err),
+      );
+    }
+
     res.status(200).json({ message: 'consulta actualizada' });
   } catch (error: any) {
     res.status(404).json({ message: 'Consulta not found' });

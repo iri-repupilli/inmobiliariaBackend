@@ -4,7 +4,10 @@ import jwt from 'jsonwebtoken';
 import { RequestContext } from '@mikro-orm/core';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
-import { enviarMailRecuperacion } from '../shared/mail/mailer.js';
+import {
+  enviarMailRecuperacion,
+  enviarMailBienvenida,
+} from '../shared/mail/mailer.js';
 
 function hashToken(token: string) {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -104,6 +107,11 @@ async function add(req: Request, res: Response) {
     });
     //Guardo el usuario en la base de datos
     await em.persistAndFlush(usuario);
+
+    enviarMailBienvenida(usuario.email, usuario.nombre).catch((err) =>
+      console.error('Error al enviar mail de bienvenida:', err),
+    );
+
     res.status(201).json({
       message: 'Usuario created',
       data: {
