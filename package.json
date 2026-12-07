@@ -32,10 +32,12 @@
     "vitest": "^5.0.3"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.133",
     "@mikro-orm/core": "6.4.16",
     "@mikro-orm/mysql": "6.4.16",
     "@mikro-orm/reflection": "^6.4.16",
     "@mikro-orm/sql-highlighter": "1.0.1",
+    "ai": "^7.1.1",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.9.0",
     "cookie-parser": "^1.4.7",

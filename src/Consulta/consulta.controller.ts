@@ -2,6 +2,10 @@ import { Request, Response } from 'express';
 import { getOrm } from '../shared/db/orm.js';
 import { Consulta } from './consulta.entity.js';
 import { enviarMailRespuestaConsulta } from '../shared/mail/mailer.js';
+import {
+  moderarTexto,
+  ModeracionNoDisponibleError,
+} from '../shared/ai/moderation.service.js';
 
 async function findAll(req: Request, res: Response) {
   try {
@@ -36,12 +40,23 @@ async function findOne(req: Request, res: Response) {
 
 async function add(req: Request, res: Response) {
   try {
+    const moderacion = await moderarTexto(req.body.descripcion);
+    if (!moderacion.aprobado) {
+      return res.status(400).json({ message: moderacion.motivo });
+    }
+
     const orm = await getOrm();
     const em = orm.em.fork();
     const consulta = em.create(Consulta, req.body);
     await em.persistAndFlush(consulta);
     res.status(201).json({ message: 'consulta creada', data: consulta });
   } catch (error: any) {
+    if (error instanceof ModeracionNoDisponibleError) {
+      return res.status(503).json({
+        message:
+          'No pudimos verificar tu consulta en este momento. Intentá nuevamente en unos minutos.',
+      });
+    }
     res.status(500).json({ message: error.message });
   }
 }
