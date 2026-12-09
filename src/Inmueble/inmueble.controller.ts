@@ -1,12 +1,6 @@
 import { Request, Response } from 'express';
 import { getOrm } from '../shared/db/orm.js';
-import {
-  Casa,
-  Departamento,
-  Cochera,
-  Terreno,
-  Inmueble,
-} from './inmueble.entity.js';
+import { Casa, Departamento, Cochera, Terreno, Inmueble } from './inmueble.entity.js';
 import { TipoServicio } from '../TipoServicio/tipoServicio.entity.js';
 
 const tipoClasesMap = {
@@ -14,6 +8,20 @@ const tipoClasesMap = {
   departamento: Departamento,
   cochera: Cochera,
   terreno: Terreno,
+};
+
+const aNumero = (valor: unknown): number | undefined => {
+  if (valor === undefined || valor === null) return undefined;
+  const texto = String(valor).trim();
+  if (texto === '') return undefined;
+  const numero = Number(texto);
+  return Number.isFinite(numero) ? numero : undefined;
+};
+
+const aBooleano = (valor: unknown): boolean | undefined => {
+  if (valor === 'true') return true;
+  if (valor === 'false') return false;
+  return undefined;
 };
 
 async function findAll(req: Request, res: Response) {
@@ -25,21 +33,50 @@ async function findAll(req: Request, res: Response) {
     const localidad = (req.query.localidad || '').toString().trim();
     const precioDolar = (req.query.precioDolar || '').toString().trim();
     const tipoServicio = (req.query.tipoServicio || '').toString().trim();
+    const precioMin = aNumero(req.query.precioMin);
+    const precioMax = aNumero(req.query.precioMax);
+    const antiguedadMax = aNumero(req.query.antiguedadMax);
+    const ambientes = aNumero(req.query.ambientes);
+    const banios = aNumero(req.query.banios);
+
+    if (precioMin !== undefined && precioMax !== undefined && precioMin > precioMax) {
+      return res.status(400).json({
+        message: 'El precio mínimo no puede ser mayor que el precio máximo',
+      });
+    }
+
     const where: any = {};
-    if (tipo) where.tipo = tipo;
     if (calle) where.direccionCalle = { $like: `%${calle}%` };
     if (localidad) where.localidad = localidad;
-    if (precioDolar) {
-      if (precioDolar === '0-50000') {
-        where.precioDolar = { $lte: 50000 };
-      } else if (precioDolar === '50000-100000') {
-        where.precioDolar = { $gte: 50000, $lte: 100000 };
-      } else if (precioDolar === '100000-200000') {
-        where.precioDolar = { $gte: 100000, $lte: 200000 };
-      } else if (precioDolar === '200000+') {
-        where.precioDolar = { $gte: 200000 };
-      }
+
+    if (precioMin !== undefined || precioMax !== undefined) {
+      where.precioDolar = {
+        ...(precioMin !== undefined && { $gte: precioMin }),
+        ...(precioMax !== undefined && { $lte: precioMax }),
+      };
     }
+
+    if (antiguedadMax !== undefined) {
+      const fechaLimite = new Date();
+      fechaLimite.setFullYear(fechaLimite.getFullYear() - antiguedadMax);
+      where.fechaConstruccion = { $gte: fechaLimite };
+    }
+
+    if (tipo === 'casa' || tipo === 'departamento') {
+      if (ambientes !== undefined) where.cantAmbientes = { $gte: ambientes };
+      if (banios !== undefined) where.cantBanios = { $gte: banios };
+    }
+    if (tipo === 'casa') {
+      const patio = aBooleano(req.query.patio);
+      const pileta = aBooleano(req.query.pileta);
+      if (patio !== undefined) where.patio = patio;
+      if (pileta !== undefined) where.pileta = pileta;
+    }
+    if (tipo === 'departamento') {
+      const balcon = aBooleano(req.query.balcon);
+      if (balcon !== undefined) where.balcon = balcon;
+    }
+
     if (tipoServicio) {
       const tipoServicioObj = await em.findOne(TipoServicio, {
         nombreTipoServicio: tipoServicio,
@@ -53,15 +90,15 @@ async function findAll(req: Request, res: Response) {
         });
       }
     }
-    const inmuebles = await em.find(Inmueble, where, {
-      populate: [
-        'propietario',
-        'tipoServicio',
-        'localidad',
-        'consultas',
-        'visita',
-      ],
+
+    const Entidad: typeof Inmueble = Object.keys(tipoClasesMap).includes(tipo)
+      ? tipoClasesMap[tipo as keyof typeof tipoClasesMap]
+      : Inmueble;
+
+    const inmuebles = await em.find(Entidad, where, {
+      populate: ['propietario', 'tipoServicio', 'localidad', 'consultas', 'visita'],
     });
+
     const inmueblesPlain = inmuebles.map((i) => ({
       ...(i as any),
       tipo: i.constructor.name.toLowerCase(),
@@ -70,6 +107,21 @@ async function findAll(req: Request, res: Response) {
       message: 'se encontraron todos los inmuebles',
       data: inmueblesPlain,
     });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+async function findCalles(req: Request, res: Response) {
+  try {
+    const orm = await getOrm();
+    const em = orm.em.fork();
+    const localidad = aNumero(req.query.localidad);
+    const where: any = {};
+    if (localidad !== undefined) where.localidad = localidad;
+    const inmuebles = await em.find(Inmueble, where);
+    const calles = [...new Set(inmuebles.map((i) => i.direccionCalle.trim()))].sort((a, b) => a.localeCompare(b));
+    res.status(200).json({ message: 'se encontraron las calles', data: calles });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -84,22 +136,14 @@ async function findOne(req: Request, res: Response) {
       Inmueble,
       { id },
       {
-        populate: [
-          'propietario',
-          'tipoServicio',
-          'localidad',
-          'consultas.usuario',
-          'visita',
-        ],
+        populate: ['propietario', 'tipoServicio', 'localidad', 'consultas.usuario', 'visita'],
       },
     );
     const inmueblePlain = {
       ...(inmueble as any),
       tipo: inmueble.constructor.name.toLowerCase(),
     };
-    res
-      .status(200)
-      .json({ message: 'se encontró el inmueble', data: inmueblePlain });
+    res.status(200).json({ message: 'se encontró el inmueble', data: inmueblePlain });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -113,9 +157,7 @@ async function add(req: Request, res: Response) {
     const ClaseInmueble = tipoClasesMap[tipo as keyof typeof tipoClasesMap];
     const inmueble = em.create(ClaseInmueble, req.body);
     await em.persistAndFlush(inmueble);
-    res
-      .status(201)
-      .json({ message: `${tipo} agregad@ correctamente`, data: inmueble });
+    res.status(201).json({ message: `${tipo} agregad@ correctamente`, data: inmueble });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -148,4 +190,4 @@ async function remove(req: Request, res: Response) {
   }
 }
 
-export { findAll, findOne, update, add, remove };
+export { findAll, findOne, update, add, remove, findCalles };

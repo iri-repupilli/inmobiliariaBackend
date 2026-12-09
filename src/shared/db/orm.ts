@@ -4,13 +4,7 @@ import { SqlHighlighter } from '@mikro-orm/sql-highlighter';
 import { TsMorphMetadataProvider } from '@mikro-orm/reflection';
 import { Consulta } from '../../Consulta/consulta.entity.js';
 import { Imagen } from '../../Imagenes/imagen.entity.js';
-import {
-  Casa,
-  Cochera,
-  Departamento,
-  Inmueble,
-  Terreno,
-} from '../../Inmueble/inmueble.entity.js';
+import { Casa, Cochera, Departamento, Inmueble, Terreno } from '../../Inmueble/inmueble.entity.js';
 import { Localidad } from '../../Localidad/localidad.entity.js';
 import { Propietario } from '../../Propietario/propietario.entity.js';
 import { TipoServicio } from '../../TipoServicio/tipoServicio.entity.js';
@@ -39,9 +33,7 @@ export const getOrm = async (): Promise<MikroORM> => {
         Usuario,
         Visita,
       ],
-      metadataProvider: isTest
-        ? TsMorphMetadataProvider
-        : ReflectMetadataProvider,
+      metadataProvider: isTest ? TsMorphMetadataProvider : ReflectMetadataProvider,
       dbName: 'inmobiliaria',
       //si uso type= 'mysql' no funciona, por lo que lei es de versiones anteriores de mikro-orm
       driver: MySqlDriver,

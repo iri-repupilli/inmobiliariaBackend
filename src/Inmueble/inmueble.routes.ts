@@ -1,11 +1,5 @@
 import { Router } from 'express';
-import {
-  findAll,
-  findOne,
-  add,
-  update,
-  remove,
-} from './inmueble.controller.js';
+import { findAll, findOne, add, update, remove, findCalles } from './inmueble.controller.js';
 import { schemaValidation } from '../MiddleWares/schemaValidator.middleware.js';
 import {
   updateInmuebleSchema,
@@ -16,37 +10,17 @@ import {
 import { authMiddleware } from '../MiddleWares/auth.middleware.js';
 import { adminMiddleware } from '../MiddleWares/admin.middleware.js';
 import { upload } from '../MiddleWares/upload.middleware.js';
-import {
-  addImagenToInmueble,
-  getImagenesByInmueble,
-} from '../Imagenes/imagen.controller.js';
+import { addImagenToInmueble, getImagenesByInmueble } from '../Imagenes/imagen.controller.js';
 import { multerMiddleware } from '../MiddleWares/multer.middleware.js';
 import { addImagen } from '../Schemas/imagen.schema.js';
 export const inmuebleRouter = Router();
 
 inmuebleRouter.get('/', findAll);
+inmuebleRouter.get('/calles', findCalles);
 inmuebleRouter.get('/:id', schemaValidation(findOneInmuebleSchema), findOne);
-inmuebleRouter.post(
-  '/',
-  authMiddleware,
-  adminMiddleware,
-  schemaValidation(addInmuebleSchema),
-  add,
-);
-inmuebleRouter.put(
-  '/:id',
-  authMiddleware,
-  adminMiddleware,
-  schemaValidation(updateInmuebleSchema),
-  update,
-);
-inmuebleRouter.delete(
-  '/:id',
-  authMiddleware,
-  adminMiddleware,
-  schemaValidation(deleteInmuebleSchema),
-  remove,
-);
+inmuebleRouter.post('/', authMiddleware, adminMiddleware, schemaValidation(addInmuebleSchema), add);
+inmuebleRouter.put('/:id', authMiddleware, adminMiddleware, schemaValidation(updateInmuebleSchema), update);
+inmuebleRouter.delete('/:id', authMiddleware, adminMiddleware, schemaValidation(deleteInmuebleSchema), remove);
 
 //ENDPOINTS PARA IMAGENES
 inmuebleRouter.post(

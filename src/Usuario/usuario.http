@@ -30,10 +30,10 @@ Content-Type: application/json
 }
 
 ###Find one
-GET http://localhost:3000/api/usuarios/1
+GET http://localhost:3000/api/usuarios/2
 
 ###Update complete
-PUT http://localhost:3000/api/usuarios/1
+PUT http://localhost:3000/api/usuarios/2
 Content-Type: application/json
 
 {
