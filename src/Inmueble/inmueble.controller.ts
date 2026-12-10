@@ -48,6 +48,11 @@ async function findAll(req: Request, res: Response) {
     const where: any = {};
     if (calle) where.direccionCalle = { $like: `%${calle}%` };
     if (localidad) where.localidad = localidad;
+    if (req.query.soloPublicados === 'true') {
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      where.fechaPublicacion = { $lte: hoy };
+    }
 
     if (precioMin !== undefined || precioMax !== undefined) {
       where.precioDolar = {
