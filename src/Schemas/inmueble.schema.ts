@@ -11,9 +11,17 @@ export const findOneInmuebleSchema = z.object({
 // Campos base que siempre van
 const baseInmueble = {
   mtrs: z.number('Los metros deben ser un numero entero').nonnegative(),
-  descripcion: z.string().trim().min(1, 'La descripción no puede estar vacía').max(45),
-  precioDolar:z.number('numero necesario').nonnegative(),
-  direccionCalle: z.string().trim().min(1, 'La calle no puede estar vacia').max(45),
+  descripcion: z
+    .string()
+    .trim()
+    .min(1, 'La descripción no puede estar vacía')
+    .max(45),
+  precioDolar: z.number('numero necesario').nonnegative(),
+  direccionCalle: z
+    .string()
+    .trim()
+    .min(1, 'La calle no puede estar vacia')
+    .max(45),
   direccionNumero: z.number('numero necesario').nonnegative(),
   fechaConstruccion: z
     .string()
@@ -27,7 +35,7 @@ const baseInmueble = {
     .min(1, 'La fecha no puede estar vacía')
     .max(45)
     .transform((str) => new Date(str)),
-  requisitos: z.string().trim().min(1, 'Requisitos necesarios').max(45).optional(),
+  requisitos: z.string().trim().max(45).optional(),
   propietario: z.number('El ID del propietario es necesario').nonnegative(),
   tipoServicio: z.number('El ID del tipoServicio es necesario').nonnegative(),
   localidad: z.number('El ID localidad es necesaria').nonnegative(),
@@ -79,21 +87,18 @@ export const addInmuebleSchema = z.object({
   query: z.object({}).optional(),
 });
 
-
 const baseUpdate = {
   mtrs: z.number().nonnegative().optional(),
   descripcion: z.string().trim().min(1).max(45).optional(),
-  precioDolar:z.number('numero necesario').nonnegative().optional(),
+  precioDolar: z.number('numero necesario').nonnegative().optional(),
   direccionCalle: z.string().trim().min(1).max(45).optional(),
   direccionNumero: z.number().nonnegative().optional(),
-  fechaConstruccion: z.union([
-    z.string().transform((str) => new Date(str)),
-    z.date()
-  ]).optional(),
-  fechaPublicacion: z.union([
-    z.string().transform((str) => new Date(str)),
-    z.date()
-  ]).optional(),
+  fechaConstruccion: z
+    .union([z.string().transform((str) => new Date(str)), z.date()])
+    .optional(),
+  fechaPublicacion: z
+    .union([z.string().transform((str) => new Date(str)), z.date()])
+    .optional(),
   requisitos: z.string().trim().min(1).max(45).optional(),
   propietario: z.number().nonnegative().optional(),
   tipoServicio: z.number().nonnegative().optional(),
