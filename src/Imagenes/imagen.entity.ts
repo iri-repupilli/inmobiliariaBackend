@@ -10,6 +10,9 @@ export class Imagen extends BaseEntity {
   @Property({ nullable: false })
   publicId!: string;
 
+  @Property({ nullable: false, default: 'image' })
+  mediaType!: 'image' | 'video';
+
   @ManyToOne(() => Inmueble, { nullable: false })
   inmueble!: Rel<Inmueble>;
 }

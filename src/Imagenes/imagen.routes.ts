@@ -35,6 +35,9 @@ imagenRouter.delete(
  *         public_id:
  *           type: string
  *           example: inmobiliaria/inmuebles/123456-foto.jpg
+ *         mediaType:
+ *           type: string
+ *           enum: [image, video]
  *         inmueble:
  *           type: integer
  *           example: 1
@@ -53,7 +56,7 @@ imagenRouter.delete(
  * @swagger
  * /api/inmuebles/{id}/imagen:
  *   post:
- *     summary: Upload an image for an inmueble
+ *     summary: Upload up to 8 images for an inmueble
  *     description: Endpoint protegido. Requiere autenticacion y rol administrador.
  *     tags: [Imagenes]
  *     security:
@@ -73,17 +76,26 @@ imagenRouter.delete(
  *             type: object
  *             properties:
  *               imagen:
- *                 type: string
- *                 format: binary
+ *                 type: array
+ *                 maxItems: 8
+ *                 description: JPG, PNG or WebP; maximum 2 MB per image
+ *                 items:
+ *                   type: string
+ *                   format: binary
  *     responses:
  *       201:
  *         description: Imagen subida correctamente
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/Imagen'
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Imagen'
  *       400:
- *         description: No se envió ningún archivo
+ *         description: No file, invalid format, size limit or image count exceeded
  *       401:
  *         description: No autenticado
  *       403:
@@ -92,6 +104,44 @@ imagenRouter.delete(
  *         description: Inmueble no encontrado
  *       500:
  *         description: Error interno del servidor
+ */
+
+/**
+ * @swagger
+ * /api/inmuebles/{id}/video:
+ *   post:
+ *     summary: Upload the optional MP4 video for an inmueble
+ *     description: Endpoint protegido. Solo se admite un video MP4 de hasta 15 MB.
+ *     tags: [Imagenes]
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               video:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       201:
+ *         description: Video subido correctamente
+ *       400:
+ *         description: Formato o tamaño inválido, o el inmueble ya tiene video
+ *       401:
+ *         description: No autenticado
+ *       403:
+ *         description: Acceso denegado (solo admin)
+ *       404:
+ *         description: Inmueble no encontrado
  */
 
 //GET ALL IMAGENES BY INMUEBLE SWAGGER
