@@ -9,10 +9,9 @@ import {
 } from '../Schemas/inmueble.schema.js';
 import { authMiddleware } from '../MiddleWares/auth.middleware.js';
 import { adminMiddleware } from '../MiddleWares/admin.middleware.js';
-import { upload } from '../MiddleWares/upload.middleware.js';
 import { addImagenToInmueble, getImagenesByInmueble } from '../Imagenes/imagen.controller.js';
 import { multerMiddleware } from '../MiddleWares/multer.middleware.js';
-import { addImagen } from '../Schemas/imagen.schema.js';
+import { imageUpload, videoUpload } from '../MiddleWares/upload.middleware.js';
 export const inmuebleRouter = Router();
 
 inmuebleRouter.get('/', findAll);
@@ -27,7 +26,16 @@ inmuebleRouter.post(
   '/:id/imagen',
   authMiddleware,
   adminMiddleware,
-  upload.single('imagen'),
+  imageUpload.array('imagen', 8),
+  multerMiddleware,
+  addImagenToInmueble,
+);
+
+inmuebleRouter.post(
+  '/:id/video',
+  authMiddleware,
+  adminMiddleware,
+  videoUpload.single('video'),
   multerMiddleware,
   addImagenToInmueble,
 );

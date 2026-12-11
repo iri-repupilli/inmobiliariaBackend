@@ -1,7 +1,15 @@
 import { Request, Response } from 'express';
 import { getOrm } from '../shared/db/orm.js';
-import { Casa, Departamento, Cochera, Terreno, Inmueble } from './inmueble.entity.js';
+import {
+  Casa,
+  Departamento,
+  Cochera,
+  Terreno,
+  Inmueble,
+} from './inmueble.entity.js';
 import { TipoServicio } from '../TipoServicio/tipoServicio.entity.js';
+import { Imagen } from '../Imagenes/imagen.entity.js';
+import cloudinary from '../config/cloudinary.js';
 
 const tipoClasesMap = {
   casa: Casa,
@@ -39,7 +47,11 @@ async function findAll(req: Request, res: Response) {
     const ambientes = aNumero(req.query.ambientes);
     const banios = aNumero(req.query.banios);
 
-    if (precioMin !== undefined && precioMax !== undefined && precioMin > precioMax) {
+    if (
+      precioMin !== undefined &&
+      precioMax !== undefined &&
+      precioMin > precioMax
+    ) {
       return res.status(400).json({
         message: 'El precio mínimo no puede ser mayor que el precio máximo',
       });
@@ -101,7 +113,13 @@ async function findAll(req: Request, res: Response) {
       : Inmueble;
 
     const inmuebles = await em.find(Entidad, where, {
-      populate: ['propietario', 'tipoServicio', 'localidad', 'consultas', 'visita'],
+      populate: [
+        'propietario',
+        'tipoServicio',
+        'localidad',
+        'consultas',
+        'visita',
+      ],
     });
 
     const inmueblesPlain = inmuebles.map((i) => ({
@@ -125,8 +143,12 @@ async function findCalles(req: Request, res: Response) {
     const where: any = {};
     if (localidad !== undefined) where.localidad = localidad;
     const inmuebles = await em.find(Inmueble, where);
-    const calles = [...new Set(inmuebles.map((i) => i.direccionCalle.trim()))].sort((a, b) => a.localeCompare(b));
-    res.status(200).json({ message: 'se encontraron las calles', data: calles });
+    const calles = [
+      ...new Set(inmuebles.map((i) => i.direccionCalle.trim())),
+    ].sort((a, b) => a.localeCompare(b));
+    res
+      .status(200)
+      .json({ message: 'se encontraron las calles', data: calles });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -141,14 +163,22 @@ async function findOne(req: Request, res: Response) {
       Inmueble,
       { id },
       {
-        populate: ['propietario', 'tipoServicio', 'localidad', 'consultas.usuario', 'visita'],
+        populate: [
+          'propietario',
+          'tipoServicio',
+          'localidad',
+          'consultas.usuario',
+          'visita',
+        ],
       },
     );
     const inmueblePlain = {
       ...(inmueble as any),
       tipo: inmueble.constructor.name.toLowerCase(),
     };
-    res.status(200).json({ message: 'se encontró el inmueble', data: inmueblePlain });
+    res
+      .status(200)
+      .json({ message: 'se encontró el inmueble', data: inmueblePlain });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -162,7 +192,9 @@ async function add(req: Request, res: Response) {
     const ClaseInmueble = tipoClasesMap[tipo as keyof typeof tipoClasesMap];
     const inmueble = em.create(ClaseInmueble, req.body);
     await em.persistAndFlush(inmueble);
-    res.status(201).json({ message: `${tipo} agregad@ correctamente`, data: inmueble });
+    res
+      .status(201)
+      .json({ message: `${tipo} agregad@ correctamente`, data: inmueble });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -187,9 +219,24 @@ async function remove(req: Request, res: Response) {
     const orm = await getOrm();
     const em = orm.em.fork();
     const id = Number.parseInt(req.params.id);
-    const inmueble = em.getReference(Inmueble, id);
+    const inmueble = await em.findOne(Inmueble, { id });
+    if (!inmueble) {
+      return res.status(404).json({ message: 'Inmueble no encontrado' });
+    }
+
+    const imagenes = await em.find(Imagen, { inmueble });
+    await Promise.all(
+      imagenes.map((imagen) =>
+        cloudinary.uploader.destroy(imagen.publicId, {
+          resource_type: imagen.mediaType === 'video' ? 'video' : 'image',
+        }),
+      ),
+    );
+
     await em.removeAndFlush(inmueble);
-    res.status(200).json({ message: 'inmueble eliminado correctamente' });
+    return res
+      .status(200)
+      .json({ message: 'inmueble eliminado correctamente' });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
