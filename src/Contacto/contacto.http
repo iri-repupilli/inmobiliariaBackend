@@ -1,0 +1,11 @@
+### Enviar formulario de contacto
+POST http://localhost:3000/api/contacto
+Content-Type: application/json
+
+{
+  "nombre": "Juan",
+  "apellido": "Pérez",
+  "email": "gregoretfacu18@gmail.com",
+  "telefono": "3415551234",
+  "mensaje": "Hola, quiero más información sobre un inmueble"
+}

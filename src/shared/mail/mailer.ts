@@ -69,6 +69,57 @@ function plantilla(opts: {
   </html>`;
 }
 
+export async function enviarMailContacto(datos: {
+  nombre: string;
+  apellido: string;
+  email: string;
+  telefono: string;
+  mensaje: string;
+}) {
+  const { nombre, apellido, email, telefono, mensaje } = datos;
+  const destino = process.env.MAIL_CONTACTO || process.env.MAIL_USER;
+
+  await getTransporter().sendMail({
+    from: `"Inmobiliaria" <${process.env.MAIL_USER}>`,
+    to: destino,
+    // Al tocar "Responder" en Gmail, le contestás directo a quien escribió
+    replyTo: email,
+    subject: `Nueva consulta de ${nombre} ${apellido}`,
+    html: `
+      <h2>Nueva consulta desde el formulario de contacto</h2>
+      <p><strong>Nombre:</strong> ${escapeHtml(nombre)} ${escapeHtml(apellido)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+      <p><strong>Teléfono:</strong> ${escapeHtml(telefono)}</p>
+      <p><strong>Mensaje:</strong></p>
+      <p style="white-space:pre-wrap;">${escapeHtml(mensaje)}</p>
+    `,
+    text: `Consulta de ${nombre} ${apellido} (${email}, ${telefono}):\n\n${mensaje}`,
+  });
+}
+
+export async function enviarMailConfirmacionContacto(
+  destino: string,
+  nombre: string,
+  mensaje: string,
+) {
+  const link = `${process.env.FRONTEND_URL}/comprar`;
+  await getTransporter().sendMail({
+    from: `"Inmobiliaria" <${process.env.MAIL_USER}>`,
+    to: destino,
+    subject: 'Recibimos tu consulta',
+    html: plantilla({
+      titulo: `Hola, ${escapeHtml(nombre)}`,
+      contenido: `
+        <p style="margin:0 0 12px;">Recibimos tu consulta y te vamos a responder a la brevedad. Este es el mensaje que nos enviaste:</p>
+        <div style="background-color:#f4f6f8;border-left:4px solid #0d6efd;padding:12px 16px;border-radius:4px;white-space:pre-wrap;">${escapeHtml(mensaje)}</div>`,
+      textoBoton: 'Ver inmuebles',
+      link,
+      nota: 'Si vos no enviaste esta consulta, ignorá este mail.',
+    }),
+    text: `Hola, ${nombre}. Recibimos tu consulta y te vamos a responder a la brevedad.`,
+  });
+}
+
 export async function enviarMailRecuperacion(destino: string, link: string) {
   await getTransporter().sendMail({
     from: `"Inmobiliaria" <${process.env.MAIL_USER}>`,

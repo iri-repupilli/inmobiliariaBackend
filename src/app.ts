@@ -17,6 +17,7 @@ import cookieParser from 'cookie-parser';
 import { getOrm } from './shared/db/orm.js';
 import cors from 'cors';
 import { RequestContext } from '@mikro-orm/core';
+import { contactoRouter } from './Contacto/contacto.routes.js';
 //defino la app
 const app = express();
 app.use(
@@ -45,6 +46,7 @@ app.use('/api/inmuebles', inmuebleRouter);
 app.use('/api/consultas', consultaRouter);
 app.use('/api/visitas', visitaRouter);
 app.use('/api/imagenes', imagenRouter);
+app.use('/api/contacto', contactoRouter);
 
 //DOCUMENTACION
 app.use(
