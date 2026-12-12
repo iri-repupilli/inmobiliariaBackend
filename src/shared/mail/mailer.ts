@@ -82,7 +82,6 @@ export async function enviarMailContacto(datos: {
   await getTransporter().sendMail({
     from: `"Inmobiliaria" <${process.env.MAIL_USER}>`,
     to: destino,
-    // Al tocar "Responder" en Gmail, le contestás directo a quien escribió
     replyTo: email,
     subject: `Nueva consulta de ${nombre} ${apellido}`,
     html: `
