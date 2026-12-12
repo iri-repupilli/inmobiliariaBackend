@@ -7,10 +7,6 @@ import {
 async function enviarContacto(req: Request, res: Response) {
   const { nombre, apellido, email, telefono, mensaje } = req.body;
 
-  if (!nombre || !apellido || !email || !telefono || !mensaje) {
-    return res.status(400).json({ message: 'Faltan campos obligatorios' });
-  }
-
   try {
     await enviarMailContacto({ nombre, apellido, email, telefono, mensaje });
 
